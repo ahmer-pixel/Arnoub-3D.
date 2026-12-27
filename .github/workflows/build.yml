@@ -1,0 +1,40 @@
+name: Build Arnoub APK
+on:
+  push:
+    paths:
+      - 'Arnoub_Professional_Update.zip'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project archive
+        run: |
+          unzip -q Arnoub_Professional_Update.zip
+          test -f arnoub_project/settings.gradle
+          test -f arnoub_project/app/build.gradle
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        working-directory: arnoub_project
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arnoub-debug-APK
+          path: arnoub_project/app/build/outputs/apk/debug/app-debug.apk
