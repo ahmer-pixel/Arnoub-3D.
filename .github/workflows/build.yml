@@ -2,39 +2,37 @@ name: Build Arnoub APK
 on:
   push:
     paths:
-      - 'Arnoub_Professional_Update.zip'
+      - '*.zip'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Extract project archive
+      - name: Extract project
         run: |
-          unzip -q Arnoub_Professional_Update.zip
-          test -f arnoub_project/settings.gradle
-          test -f arnoub_project/app/build.gradle
+          unzip -q Arnoub-3D-v0.5.zip -d project
+          FILE=$(find project -name 'settings.gradle' -o -name 'settings.gradle.kts' | head -n 1)
+          if [ -z "$FILE" ]; then echo "settings.gradle not found"; find project; exit 1; fi
+          echo "DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
-        working-directory: arnoub_project
-        run: gradle assembleDebug --no-daemon
+      - name: Build APK
+        run: cd "$DIR" && gradle assembleDebug --no-daemon
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Arnoub-debug-APK
-          path: arnoub_project/app/build/outputs/apk/debug/app-debug.apk
+          path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
