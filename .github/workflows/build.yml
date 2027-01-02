@@ -28,7 +28,17 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/arnoub.p12"
+          echo "ARNOUB_KEYSTORE=$RUNNER_TEMP/arnoub.p12" >> "$GITHUB_ENV"
+
       - name: Build APK
+        env:
+          ARNOUB_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: cd "$DIR" && gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v6
